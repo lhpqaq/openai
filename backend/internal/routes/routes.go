@@ -59,6 +59,7 @@ func SetupRoutes(r *gin.Engine) {
 			channels.PUT("/:id", channelHandler.UpdateChannel)
 			channels.DELETE("/:id", channelHandler.DeleteChannel)
 			channels.POST("/:id/test", channelHandler.TestChannel)
+			channels.POST("/:id/test-model", channelHandler.TestModel)
 			channels.GET("/:id/models", channelHandler.FetchModels)
 			channels.POST("/:id/models/import", channelHandler.ImportModels)
 		}
@@ -68,6 +69,7 @@ func SetupRoutes(r *gin.Engine) {
 		models := api.Group("/models")
 		{
 			models.GET("", modelHandler.GetModels)
+			models.POST("/batch", modelHandler.BatchUpdateModels)
 			models.PUT("/:id", modelHandler.UpdateModel)
 			models.DELETE("/:id", modelHandler.DeleteModel)
 		}

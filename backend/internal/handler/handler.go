@@ -4,6 +4,7 @@ import (
 	"llm-api-manager/internal/model"
 	"llm-api-manager/internal/service"
 	"net/http"
+	"strconv"
 
 	"github.com/gin-gonic/gin"
 )
@@ -92,6 +93,25 @@ func (h *ChannelHandler) TestChannel(c *gin.Context) {
 	c.JSON(http.StatusOK, result)
 }
 
+// TestModel 测试模型
+func (h *ChannelHandler) TestModel(c *gin.Context) {
+	id := c.Param("id")
+	var req struct {
+		Model string `json:"model"`
+	}
+	if err := c.ShouldBindJSON(&req); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
+	}
+
+	result, err := h.service.TestModel(id, req.Model)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		return
+	}
+	c.JSON(http.StatusOK, result)
+}
+
 // FetchModels 获取渠道模型
 func (h *ChannelHandler) FetchModels(c *gin.Context) {
 	id := c.Param("id")
@@ -134,20 +154,19 @@ func NewModelHandler() *ModelHandler {
 // GetModels 获取所有模型
 func (h *ModelHandler) GetModels(c *gin.Context) {
 	channelID := c.Query("channelId")
-	var err error
-	var models []model.Model
+	page, _ := strconv.Atoi(c.DefaultQuery("page", "1"))
+	pageSize, _ := strconv.Atoi(c.DefaultQuery("pageSize", "10"))
 
-	if channelID != "" {
-		models, err = h.service.GetModelsByChannel(channelID)
-	} else {
-		models, err = h.service.GetAllModels()
-	}
-
+	models, total, err := h.service.GetModelsPaged(channelID, page, pageSize)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
 	}
-	c.JSON(http.StatusOK, models)
+	c.JSON(http.StatusOK, gin.H{
+		"data":  models,
+		"total": total,
+		"page":  page,
+	})
 }
 
 // UpdateModel 更新模型
@@ -166,6 +185,25 @@ func (h *ModelHandler) UpdateModel(c *gin.Context) {
 	}
 
 	c.JSON(http.StatusOK, m)
+}
+
+// BatchUpdateModels 批量更新模型
+func (h *ModelHandler) BatchUpdateModels(c *gin.Context) {
+	var req struct {
+		IDs     []string `json:"ids"`
+		Enabled bool     `json:"enabled"`
+	}
+	if err := c.ShouldBindJSON(&req); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
+	}
+
+	if err := h.service.BatchEnableModels(req.IDs, req.Enabled); err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		return
+	}
+
+	c.JSON(http.StatusOK, gin.H{"message": "Models updated successfully"})
 }
 
 // DeleteModel 删除模型
@@ -365,6 +403,7 @@ func (h *ChatHandler) ChatCompletion(c *gin.Context) {
 		"model":   req.Model,
 	})
 }
+
 // GetStats 获取统计信息
 func (h *ChatHandler) GetStats(c *gin.Context) {
 	channels, _ := h.channelService.GetAllChannels()

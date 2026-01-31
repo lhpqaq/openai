@@ -75,8 +75,10 @@ func (s *ChatService) ChatCompletion(req *ChatRequest) (string, error) {
 func (s *ChatService) callUpstream(channel *model.Channel, modelName string, messages []model.ChatMessage) (string, error) {
 	client := &http.Client{Timeout: 60 * time.Second}
 	if channel.ProxyURL != "" {
-		proxyURL, _ := url.Parse(channel.ProxyURL)
-		client.Transport = &http.Transport{Proxy: http.ProxyURL(proxyURL)}
+		proxyURL, err := url.Parse(channel.ProxyURL)
+		if err == nil && proxyURL.Host != "" {
+			client.Transport = &http.Transport{Proxy: http.ProxyURL(proxyURL)}
+		}
 	}
 
 	var upstreamURL string

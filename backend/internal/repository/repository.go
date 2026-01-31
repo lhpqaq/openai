@@ -108,10 +108,27 @@ func (r *ModelRepository) GetByChannelID(channelID string) ([]model.Model, error
 	return models, err
 }
 
+func (r *ModelRepository) GetByChannelIDPaged(channelID string, page, pageSize int) ([]model.Model, int64, error) {
+	var models []model.Model
+	var total int64
+	db := r.db.Where("channel_id = ?", channelID)
+	db.Model(&model.Model{}).Count(&total)
+	err := db.Preload("Channel").Offset((page - 1) * pageSize).Limit(pageSize).Find(&models).Error
+	return models, total, err
+}
+
 func (r *ModelRepository) GetAll() ([]model.Model, error) {
 	var models []model.Model
 	err := r.db.Preload("Channel").Find(&models).Error
 	return models, err
+}
+
+func (r *ModelRepository) GetAllPaged(page, pageSize int) ([]model.Model, int64, error) {
+	var models []model.Model
+	var total int64
+	r.db.Model(&model.Model{}).Count(&total)
+	err := r.db.Preload("Channel").Offset((page - 1) * pageSize).Limit(pageSize).Find(&models).Error
+	return models, total, err
 }
 
 func (r *ModelRepository) Update(model *model.Model) error {
