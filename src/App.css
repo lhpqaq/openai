@@ -1,0 +1,8 @@
+/* Cleaned up App.css as we use Tailwind and tailwindcss-animate */
+#root {
+  width: 100%;
+}
+
+:root {
+  --radius: 1rem;
+}
